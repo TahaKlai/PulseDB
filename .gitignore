@@ -6,3 +6,6 @@
 *.aof.tmp
 *.test
 *.prof
+.pulse-running
+.pulse-output
+*.test.exe

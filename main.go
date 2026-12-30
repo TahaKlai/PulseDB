@@ -79,6 +79,7 @@ func run() error {
 	web := fs.Int("web", 50922, "console port (0 disables)")
 	budget := fs.Int("bytes", 64<<20, "logical byte budget")
 	policy := fs.String("policy", "noeviction", "lru or noeviction")
+	watch := fs.String("watch", "", "stop when local marker disappears")
 	path := fs.String("aof", "", "exclusive local log path")
 	sync := fs.String("fsync", "always", "always or os")
 	compact := fs.Bool("compact", false, "rewrite log at startup")
@@ -126,6 +127,11 @@ func run() error {
 	}
 	s := newStore(*budget, *policy)
 	if *path != "" {
+		lock, err := lockLog(*path)
+		if err != nil {
+			return fmt.Errorf("lock log: %w", err)
+		}
+		defer lock.Close()
 		f, e := openLog(s, *path, *sync, *compact)
 		if e != nil {
 			return e
@@ -134,12 +140,19 @@ func run() error {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
+	var marker os.FileInfo
+	if *watch != "" {
+		marker, e = os.Stat(*watch)
+		if e != nil {
+			return e
+		}
+	}
 	demo := newStore(240, "lru")
 	var srv *http.Server
 	if w != nil {
 		srv = console(w.Addr().String(), s, demo)
 		go func() {
-			if e := srv.Serve(w); e != nil && e != http.ErrServerClosed {
+			if e := srv.Serve(limited{w, make(chan struct{}, 32)}); e != nil && e != http.ErrServerClosed {
 				log.Print(e)
 				cancel()
 			}
@@ -155,6 +168,13 @@ func run() error {
 			case <-ctx.Done():
 				return
 			case <-tick.C:
+				if marker != nil {
+					current, err := os.Stat(*watch)
+					if err != nil || !os.SameFile(marker, current) {
+						cancel()
+						return
+					}
+				}
 				s.active()
 				demo.active()
 			}

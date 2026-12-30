@@ -1,1 +1,1 @@
-Chrome passed desktop and 390px mobile checks on Windows, including expiry, LRU, keyboard submission and text escaping. See scripts/browser.cjs. WSL benchmark completed. Next verify packaged launch, stop and recovery on both hosts.
+Windows and WSL native launch, PING, stop and scripts/recovery.py --web passed. Private recovery process restarted from synced log with startup compaction. Chrome and Linux benchmark evidence captured. Next package and run the CI matrix.
