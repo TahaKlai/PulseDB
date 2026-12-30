@@ -160,6 +160,7 @@ func (s *store) exec(a ...string) string {
 		if cmd == "GET" && n != 2 {
 			return invalid
 		}
+		total := 0
 		b := make([]string, 0, n-1)
 		for _, key := range a[1:] {
 			v, found := s.find(key, now)
@@ -167,6 +168,10 @@ func (s *store) exec(a ...string) string {
 			if found {
 				s.Hits++
 				s.order.MoveToFront(s.data[key])
+				total += len(v.Data)
+				if total > frame {
+					return "-ERR reply too large\r\n"
+				}
 				r = blob(v.Data)
 			} else {
 				s.Misses++

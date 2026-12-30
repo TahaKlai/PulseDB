@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PulseDB · Operations</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body><header><div class="wrap line"><strong><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M1 17h8l5-13 7 24 5-16 3 5h6"/></svg>PulseDB</strong><span class="tag">CONSOLE</span><span id="online">Connecting</span><button id="theme">Light mode</button></div></header>
+<main class="wrap"><div class="line intro"><div><small>01 / PLAYGROUND</small><h1>Cache lab</h1><p>Isolated demo · 240 bytes · Least recently used</p></div><div class="line actions"><button id="reset">Reset demo</button><button id="play">▶ &nbsp; Run example</button></div></div>
+<section id="story" aria-live="polite">Run the example to watch a key expire and a cold key leave the cache.</section>
+<div class="grid"><section><div class="line"><h2>Key explorer</h2><label><input id="reveal" type="checkbox"> Show previews</label></div><div class="line meter"><span id="used"></span><span id="evictions"></span></div><progress max="240" value="0"></progress>
+<table><thead><tr><th>Key ↓ recency</th><th>Value</th><th>Size</th><th>TTL</th></tr></thead><tbody></tbody></table><p id="victim"></p></section>
+<section class="terminal"><h2>Command console <small>DEMO</small></h2><div role="log" id="log">Try SET city Tunis EX 20</div><form><label for="cmd">›</label><input id="cmd" autocomplete="off" aria-label="Demo command" placeholder="Enter a command" required maxlength="512"><button>Send</button></form></section></div>
+<div class="line intro"><div><small>02 / TELEMETRY</small><h2 class="title">Engine activity</h2></div><select aria-label="Metrics source" id="source"><option value="demo">Demo store</option><option value="server">TCP server</option></select></div>
+<div class="grid metrics"><section><div class="line"><h2>Throughput</h2><span>Last 60 samples</span></div><b id="rate">—</b> ops/s<svg id="plot" viewBox="0 0 600 90" preserveAspectRatio="none" role="img" aria-label="Recent operations per second"><polyline/></svg></section><section><h2 id="metricTitle">Demo counters</h2><dl id="stats"></dl></section></div>
+<footer>PulseDB &nbsp; / &nbsp; Local session &nbsp; · &nbsp; TCP counters are read-only</footer></main></body></html>

@@ -1,1 +1,1 @@
-Windows go test ./... passed for RESP and synchronized store. A 15-run TestConcurrent CPU profile showed lock contention and allocation costs. Keep one lock for atomic multi-key commands. Next add TCP, events and recovery.
+Windows go test ./... passed including TCP, stalled peer shutdown, subprocess kill/restart, corruption and console isolation. WSL go test -race passed before UI. Linux fuzz rerun after concurrent source changes passed 62,755 executions in 4 s. Native bench captured 36 rows. Next finish browser interactions and packaging.
