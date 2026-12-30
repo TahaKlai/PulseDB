@@ -1,0 +1,8 @@
+/.work/
+/dist/
+/pulsedb
+/pulsedb.exe
+*.aof
+*.aof.tmp
+*.test
+*.prof
