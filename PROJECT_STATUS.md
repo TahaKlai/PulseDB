@@ -1,1 +1,1 @@
-Windows go test ./... passed including TCP, stalled peer shutdown, subprocess kill/restart, corruption and console isolation. WSL go test -race passed before UI. Linux fuzz rerun after concurrent source changes passed 62,755 executions in 4 s. Native bench captured 36 rows. Next finish browser interactions and packaging.
+Chrome passed desktop and 390px mobile checks on Windows, including expiry, LRU, keyboard submission and text escaping. See scripts/browser.cjs. WSL benchmark completed. Next verify packaged launch, stop and recovery on both hosts.
