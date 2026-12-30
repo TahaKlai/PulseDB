@@ -78,7 +78,9 @@ func run() error {
 	port := fs.Int("port", 16379, "TCP port")
 	web := fs.Int("web", 50922, "console port (0 disables)")
 	budget := fs.Int("bytes", 64<<20, "logical byte budget")
-	policy := fs.String("policy", "noeviction", "lru or noeviction")
+	policy := fs.String("policy", "noeviction", "lru, lfu or noeviction")
+	stream := fs.Int("snapshot-port", 0, "serve replication snapshots on loopback")
+	source := fs.Int("follow", 0, "follow a loopback snapshot port (read only)")
 	watch := fs.String("watch", "", "stop when local marker disappears")
 	path := fs.String("aof", "", "exclusive local log path")
 	sync := fs.String("fsync", "always", "always or os")
@@ -109,7 +111,10 @@ func run() error {
 			c.SetDeadline(time.Now().Add(time.Minute))
 		}
 	}
-	if os.Args[1] != "server" || fs.NArg() != 0 || *budget < 1 || *budget > 1<<40 || (*policy != "noeviction" && *policy != "lru") || (*sync != "always" && *sync != "os") || *compact && *path == "" {
+	if (*stream != 0 || *source != 0) && (*budget > maxReplica || *stream < 0 || *source < 0 || *source > 65535 || *source != 0 && (*stream != 0 || *path != "" || *source == *port || *source == *web)) {
+		return fmt.Errorf("replication needs distinct ports, up to 64 MiB and no follower AOF or chaining")
+	}
+	if os.Args[1] != "server" || fs.NArg() != 0 || *budget < 1 || *budget > 1<<40 || (*policy != "noeviction" && *policy != "lru" && *policy != "lfu") || (*sync != "always" && *sync != "os") || *compact && *path == "" {
 		return fmt.Errorf("invalid arguments, try server -h")
 	}
 	l, e := net.Listen("tcp4", address(*port))
@@ -148,6 +153,21 @@ func run() error {
 		}
 	}
 	demo := newStore(240, "lru")
+	var replicationDone chan struct{}
+	if *stream != 0 {
+		link, err := net.Listen("tcp4", address(*stream))
+		if err != nil {
+			return err
+		}
+		defer link.Close()
+		replicationDone = make(chan struct{})
+		go func() { defer close(replicationDone); lead(ctx, link, s) }()
+	}
+	if *source != 0 {
+		s.follower = true
+		replicationDone = make(chan struct{})
+		go func() { defer close(replicationDone); follow(ctx, address(*source), s) }()
+	}
 	var srv *http.Server
 	if w != nil {
 		srv = console(w.Addr().String(), s, demo)
@@ -182,6 +202,9 @@ func run() error {
 	}()
 	e = tcp(ctx, l, s)
 	cancel()
+	if replicationDone != nil {
+		<-replicationDone
+	}
 	if srv != nil {
 		timeout, end := context.WithTimeout(context.Background(), 4*time.Second)
 		defer end()

@@ -29,4 +29,5 @@ with tempfile.TemporaryDirectory() as temp:
     test = Path(temp) / 'clean'
     shutil.unpack_archive(archive, test, **({} if windows else {'filter': 'data'}))
     subprocess.run([sys.executable, test / 'scripts/recovery.py', '--web'], check=True, timeout=30)
+    subprocess.run([sys.executable, test / 'scripts/replica_check.py'], check=True, timeout=45)
     print(archive)

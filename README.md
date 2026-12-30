@@ -65,10 +65,28 @@ For durable operation start `./pulsedb server -aof lab.aof -fsync always`. A sid
 
 With `-fsync os` the OS schedules flushing and acknowledged writes can be lost. Log growth is unbounded. Restart with `-compact` to write live records into a synced sibling file and rename over the log. This is a startup snapshot, with no periodic checkpoints. Rename durability depends on the filesystem, especially on Windows. Replay needs memory for historical state and does not restore read recency. A smaller restart budget can reject the recovered dataset.
 
-Use on a trusted local machine only. No authentication, TLS, replication or remote management. Both listeners use IPv4 loopback. The console validates Host and Origin, requires JSON POST with a 4 KiB limit, and polls twice per second. Throughput uses observed count differences. Latency covers the last 1,024 store calls including lock wait and logging, excluding networking and pub/sub. Zero can mean below timer resolution.
+Use on a trusted local machine only. No authentication, TLS or remote management. Both listeners use IPv4 loopback. The console validates Host and Origin, requires JSON POST with a 4 KiB limit, and polls twice per second. Throughput uses observed count differences. Latency covers the last 1,024 store calls including lock wait and logging, excluding networking and pub/sub. Zero can mean below timer resolution.
+
+### Optional replication and LFU
+
+Use fresh terminals for the following example. These ports are independent of the default server.
+
+```sh
+./pulsedb server -port 16400 -web 0 -snapshot-port 16401 -policy lfu
+./pulsedb server -port 16402 -web 0 -follow 16401
+./pulsedb cli -port 16400 SET gate A7
+# Allow a sync cycle, then read the follower
+./pulsedb cli -port 16402 GET gate
+```
+
+The leader serves one snapshot connection at a time on loopback. Any local client with access to this opt-in port can read the entire dataset. The follower pulls a full PDS1 snapshot one second after each attempt. It validates lengths, duplicate keys, logical budget and CRC32 before atomically replacing its contents. Deadlines are absolute. Both budgets are capped at 64 MiB in this mode. Allow extra RAM for staging. Snapshot capture and installation take the store lock, while network I/O runs outside it. The follower rejects key writes and cannot enable an AOF or chain another follower. Pub/sub stays local.
+
+Reads may lag between polls and while a transfer times out (five seconds). Before first sync or after a detected failure, follower data reads return an error until a complete refresh succeeds. Leader writes never wait for follower acknowledgement. A restarted empty leader replaces the follower with empty state. There is no automatic promotion, consensus or backup guarantee. Test with `python scripts/replica_check.py`.
+
+With `-policy lfu`, pressure triggers a stable sort of resident entries by GET/MGET hit count, oldest first on ties. Rewrites retain the count, deletion clears it, and recovery starts counters at zero. The cost is O(n log n) comparisons per eviction decision. Counts saturate without decay. See [experiments](EXPERIMENTS.md) for a reproducible comparison.
 
 ## Verify
 
-Run `go vet ./...`, `go test ./...`, then on Linux `go test -race ./...` and `go test -fuzz=FuzzRequest -fuzztime=5s -parallel=2`. With Python 3.12+ and the web port free, `python scripts/package.py` builds, extracts and tests the native archive. Run `python scripts/recovery.py` against a local build for an isolated crash demo. For screenshot tests start a disposable default server, install playwright-core and Chrome, then run `node scripts/browser.cjs`. This resets the demo and writes both screenshots.
+Run `go vet ./...`, `go test ./...`, then on Linux `go test -race ./...` and `go test -fuzz=FuzzRequest -fuzztime=5s -parallel=2`. With Python 3.12+, `python scripts/package.py` builds, extracts and tests the native archive. Run `python scripts/recovery.py` against a local build for an isolated crash demo. For screenshot tests start a disposable default server, install playwright-core and Chrome, then run `node scripts/browser.cjs`. This resets the demo and writes both screenshots.
 
 The runtime uses Go's standard library and original local web assets. Protocol reference: [RESP specification](https://redis.io/docs/latest/develop/reference/protocol-spec/). PulseDB implements the subset above independently.

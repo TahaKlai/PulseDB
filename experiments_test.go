@@ -9,31 +9,21 @@ import (
 )
 
 // Compare demand-filled caches on a scan following repeated access.
-// Counting starts at insertion and a tie goes to the least recent key.
+// Counting starts at zero and a tie goes to the least recent key.
 func TestPolicyTrace(t *testing.T) {
 	for _, policy := range []string{"lru", "lfu"} {
-		s := newStore(198, "lru")
-		counts := map[string]int{}
+		s := newStore(198, policy)
+
 		hits := 0
 		for _, key := range []string{"a", "a", "a", "b", "c", "d", "a"} {
 			if s.exec("GET", key) != missing {
 				hits++
-				counts[key]++
+
 				continue
 			}
-			if policy == "lfu" && s.Keys == 3 {
-				victim := s.order.Back().Value.(value).Key
-				for p := s.order.Back(); p != nil; p = p.Prev() {
-					k := p.Value.(value).Key
-					if counts[k] < counts[victim] {
-						victim = k
-					}
-				}
-				check(t, s, "DEL "+victim, number(1))
-				delete(counts, victim)
-			}
+
 			check(t, s, "SET "+key+" 1", ok)
-			counts[key] = 1
+
 		}
 		t.Logf("%s: %d hits / 7", policy, hits)
 		if (policy == "lru" && hits != 2) || (policy == "lfu" && hits != 3) {

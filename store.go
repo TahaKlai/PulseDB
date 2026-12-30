@@ -3,6 +3,7 @@ package main
 import (
 	"container/list"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,12 +30,14 @@ type stats struct {
 type store struct {
 	sync.Mutex
 	stats
-	data       map[string]*list.Element
-	order      list.List
-	now        func() int64
-	record     func(change) error
-	latency    [1024]int64
-	lastVictim string
+	data             map[string]*list.Element
+	order            list.List
+	now              func() int64
+	record           func(change) error
+	latency          [1024]int64
+	lastVictim       string
+	follower, synced bool
+	counts           map[string]uint64
 }
 
 func newStore(limit int, policy string) *store {
@@ -44,6 +47,7 @@ func (s *store) remove(k string) {
 	if p := s.data[k]; p != nil {
 		s.Used -= s.order.Remove(p).(value).size()
 		delete(s.data, k)
+		delete(s.counts, k)
 		s.Keys--
 	}
 }
@@ -53,7 +57,14 @@ func (s *store) apply(c change) {
 	}
 	if c.Put != nil {
 		v := *c.Put
+		hits := s.counts[v.Key]
 		s.remove(v.Key)
+		if s.Policy == "lfu" {
+			if s.counts == nil {
+				s.counts = make(map[string]uint64)
+			}
+			s.counts[v.Key] = hits
+		}
 		s.data[v.Key] = s.order.PushFront(v)
 		s.Used += v.size()
 		s.Keys++
@@ -97,6 +108,23 @@ func (s *store) commit(c change, reply string, now int64) string {
 			before := s.Used
 			s.sweep(-1, now)
 			need -= before - s.Used
+		}
+		if need > 0 && s.Policy == "lfu" {
+			var candidates []value
+			for p := s.order.Back(); p != nil; p = p.Prev() {
+				x := p.Value.(value)
+				if x.Key != v.Key {
+					candidates = append(candidates, x)
+				}
+			}
+			sort.SliceStable(candidates, func(i, j int) bool { return s.counts[candidates[i].Key] < s.counts[candidates[j].Key] })
+			for _, x := range candidates {
+				c.Drop = append(c.Drop, x.Key)
+				need -= x.size()
+				if need <= 0 {
+					break
+				}
+			}
 		}
 		if need > 0 && s.Policy != "lru" {
 			return oom
@@ -142,6 +170,17 @@ func (s *store) exec(a ...string) string {
 		return invalid
 	}
 	cmd := strings.ToUpper(a[0])
+	if s.follower {
+		switch cmd {
+		case "PING", "ECHO":
+		case "GET", "MGET", "EXISTS", "TTL":
+			if !s.synced {
+				return stale
+			}
+		default:
+			return readOnly
+		}
+	}
 	n := len(a)
 	now := s.now()
 	if cmd == "PING" && n == 1 {
@@ -167,6 +206,9 @@ func (s *store) exec(a ...string) string {
 			r := missing
 			if found {
 				s.Hits++
+				if s.Policy == "lfu" && s.counts[key] < math.MaxUint64 {
+					s.counts[key]++
+				}
 				s.order.MoveToFront(s.data[key])
 				total += len(v.Data)
 				if total > frame {

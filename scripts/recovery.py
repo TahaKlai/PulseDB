@@ -4,13 +4,18 @@ import subprocess as sp
 import tempfile
 import os
 import sys
+import socket
 import urllib.request
 
 exe = Path(__file__).resolve().parents[1] / ('pulsedb.exe' if os.name == 'nt' else 'pulsedb')
 with tempfile.TemporaryDirectory() as work:
     for step in range(2):
         options = ['-compact'] if step else []
-        web = '50922' if '--web' in sys.argv else '0'
+        web = '0'
+        if '--web' in sys.argv:
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1', 0))
+                web = str(sock.getsockname()[1])
         with sp.Popen([exe, 'server', '-port', '0', '-web', web, '-aof', 'proof.aof', *options],
                       cwd=work, stderr=sp.PIPE, text=True) as proc:
             try:
@@ -18,7 +23,7 @@ with tempfile.TemporaryDirectory() as work:
                 if web != '0':
                     if not line.startswith('Console '):
                         raise RuntimeError(line)
-                    with urllib.request.urlopen('http://127.0.0.1:50922/', timeout=5) as response:
+                    with urllib.request.urlopen(f'http://127.0.0.1:{web}/', timeout=5) as response:
                         if b'Cache lab' not in response.read():
                             raise RuntimeError('missing console')
                     line = proc.stderr.readline()

@@ -1,10 +1,10 @@
 # Two small experiments
 
-From the source root, run `go test -v -run "TestPolicyTrace|TestAsyncMirror|TestMirrorOverflow"`. The experiments live in experiments_test.go and leave the release executable unchanged.
+From the source root, run `go test -v -run "TestPolicyTrace|TestAsyncMirror|TestMirrorOverflow"`. The trace exercises the server policies. The FIFO experiment is a separate teaching model. For the live snapshot protocol see replication.go and scripts/replica_check.py.
 
 ## Recency and frequency
 
-Consider a cache holding three equal-size entries. Read a, a, a, b, c, d, a and insert each missing key. LRU scores two hits. LFU scores three by keeping a across the short scan. The LFU driver starts frequency at one, increments on hits and breaks ties by recency. It scans all resident keys to choose a victim. The result depends on the trace. Without decay an obsolete hot key could linger indefinitely.
+Consider a cache holding three equal-size entries. Read a, a, a, b, c, d, a and insert each missing key. LRU scores two hits. LFU scores three by keeping a across the short scan. The server counts hits from zero and breaks ties by recency. It sorts the candidates when under pressure. The result depends on the trace. Without decay an obsolete hot key could linger indefinitely.
 
 ## Single leader and asynchronous follower
 
