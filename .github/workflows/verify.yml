@@ -1,0 +1,36 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.7'
+      - name: Format and static checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(gofmt -l *.go)"
+          go vet ./...
+          python -W error -m compileall -q scripts
+      - run: go test ./...
+      - if: runner.os == 'Linux'
+        run: |
+          go test -race ./...
+          go test -fuzz=FuzzRequest -fuzztime=5s -parallel=2
+      - run: python -W error scripts/package.py

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" fill="#eef4fa" font-family="monospace" font-size="15">
+<rect width="800" height="460" fill="#151b24"/><text x="20" y="30">Reads   Clients   Depth      Median requests/s · Linux loopback</text>
+<text x="20" y="58">95%</text><text x="105" y="58">1</text><text x="195" y="58">1</text><rect x="260" y="45" width="13.2" height="15" fill="#ffbc69"/><text x="700" y="58">10,520</text>
+<text x="20" y="92">95%</text><text x="105" y="92">1</text><text x="195" y="92">16</text><rect x="260" y="79" width="60.4" height="15" fill="#55dfde"/><text x="700" y="92">48,332</text>
+<text x="20" y="126">95%</text><text x="105" y="126">8</text><text x="195" y="126">1</text><rect x="260" y="113" width="78.1" height="15" fill="#ffbc69"/><text x="700" y="126">62,440</text>
+<text x="20" y="160">95%</text><text x="105" y="160">8</text><text x="195" y="160">16</text><rect x="260" y="147" width="397.0" height="15" fill="#55dfde"/><text x="700" y="160">317,543</text>
+<text x="20" y="194">95%</text><text x="105" y="194">32</text><text x="195" y="194">1</text><rect x="260" y="181" width="241.1" height="15" fill="#ffbc69"/><text x="700" y="194">192,831</text>
+<text x="20" y="228">95%</text><text x="105" y="228">32</text><text x="195" y="228">16</text><rect x="260" y="215" width="420.0" height="15" fill="#55dfde"/><text x="700" y="228">335,965</text>
+<text x="20" y="262">50%</text><text x="105" y="262">1</text><text x="195" y="262">1</text><rect x="260" y="249" width="13.4" height="15" fill="#ffbc69"/><text x="700" y="262">10,682</text>
+<text x="20" y="296">50%</text><text x="105" y="296">1</text><text x="195" y="296">16</text><rect x="260" y="283" width="53.9" height="15" fill="#55dfde"/><text x="700" y="296">43,138</text>
+<text x="20" y="330">50%</text><text x="105" y="330">8</text><text x="195" y="330">1</text><rect x="260" y="317" width="70.7" height="15" fill="#ffbc69"/><text x="700" y="330">56,580</text>
+<text x="20" y="364">50%</text><text x="105" y="364">8</text><text x="195" y="364">16</text><rect x="260" y="351" width="330.9" height="15" fill="#55dfde"/><text x="700" y="364">264,688</text>
+<text x="20" y="398">50%</text><text x="105" y="398">32</text><text x="195" y="398">1</text><rect x="260" y="385" width="256.7" height="15" fill="#ffbc69"/><text x="700" y="398">205,375</text>
+<text x="20" y="432">50%</text><text x="105" y="432">32</text><text x="195" y="432">16</text><rect x="260" y="419" width="331.3" height="15" fill="#55dfde"/><text x="700" y="432">264,993</text>
+</svg>
